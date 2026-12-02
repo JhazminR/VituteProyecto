@@ -1,0 +1,11 @@
+{
+  "title": "Vitute Proyecto",
+  "description": "Streamline food ordering for university dining with customizable menu options, reducing wait times and errors for users and staff.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
