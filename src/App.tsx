@@ -8,7 +8,7 @@ type OrderStatus = "pendiente" | "preparacion" | "listo" | "entregado";
 type AdminOrderStatus = "Pendiente" | "Preparación" | "Listo" | "Entregado";
 type PayMethod = "efectivo" | "yape" | "plin";
 
-interface Settings { dark: boolean; textScale: TextScale; lang: Lang; readAloud: boolean; vibration: boolean; highContrast: boolean; colorblind: boolean; speechRate: number; }
+interface Settings { dark: boolean;  textScale: TextScale;  lang: Lang;  readAloud: boolean;  vibration: boolean;  highContrast: boolean;  colorblind: boolean;  speechRate: number;  voiceAssistant: boolean;}
 interface User { email: string; password: string; name: string; }
 interface MenuItem { dish: string; price: number; variants?: string[]; disabled?: boolean; }
 type MenusState = Record<Category, MenuItem[]>;
@@ -21,7 +21,8 @@ interface AdminOrderItem { dish: string; qty: number; price: number; variant?: s
 interface AdminOrder { id: string; date: string; user: string; email: string; menu: string; pay: PayMethod; status: AdminOrderStatus; entrada: string; total: number; items: AdminOrderItem[]; }
 
 const TAP = 48; const MIN_QTY = 1; const MAX_QTY = 3; const TOLERANCE_MIN = 10; const EXTRA_MIN = 5; const PAY_NUMBER = "987-654-321";
-const DEFAULT_SETTINGS: Settings = { dark: false, textScale: 1, lang: "es", readAloud: false, vibration: true, highContrast: false, colorblind: false, speechRate: 1 };
+const DEFAULT_SETTINGS: Settings = {  dark: false,  textScale: 1,  lang: "es",  readAloud: false,  vibration: true,  highContrast: false,  colorblind: false,  speechRate: 1,  voiceAssistant: true, };
+const RECO_BUDGET = 9;
 const fs = (n: number) => `calc(${n}px * var(--fs, 1))`;
 
 const USERS: User[] = [
@@ -107,6 +108,28 @@ const THEME_CSS = `
 @keyframes vt-slide-down{0%{transform:translateY(-100%);opacity:0}100%{transform:translateY(0);opacity:1}}.vt-slide-down{animation:vt-slide-down .3s ease-out}
 @keyframes vt-voice-wave{0%,100%{transform:scaleY(.35);opacity:.55}50%{transform:scaleY(1);opacity:1}}.vt-voice-wave{animation:vt-voice-wave .8s ease-in-out infinite;transform-origin:center}
 @media (prefers-reduced-motion:reduce){.vt *{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+/* ── RESPONSIVE: celular, tablet y vista previa de escritorio ── */
+.vt .vt-shell{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--page)}
+.vt .vt-device{width:var(--dw);height:var(--dh);max-height:95vh;border:2px solid var(--ink);border-radius:40px;overflow:hidden;background:var(--bg);color:var(--ink);position:relative;box-shadow:0 20px 60px rgba(0,0,0,.25);display:flex;flex-direction:column;container-type:inline-size;container-name:dev}
+.vt .vt-statusbar{background:var(--ink);color:var(--on-ink);padding:8px 24px;display:flex;justify-content:space-between;align-items:center;font-size:11px;font-family:"JetBrains Mono",monospace;flex-shrink:0}
+.vt .vt-main{flex:1;overflow:hidden;display:flex;flex-direction:column;position:relative;min-height:0}
+/* Celular real: pantalla completa, sin marco */
+@media (max-width:639px){
+.vt .vt-shell{padding:0;align-items:stretch}
+.vt .vt-device{width:100%;height:100vh;height:100dvh;max-height:none;border:0;border-radius:0;box-shadow:none;padding-bottom:env(safe-area-inset-bottom)}
+.vt .vt-statusbar{display:none}}
+/* Tablet: panel amplio y centrado */
+@media (min-width:640px) and (max-width:1199px){
+.vt .vt-shell{padding:20px}
+.vt .vt-device{width:min(100%,820px);height:min(calc(100vh - 40px),1180px);height:min(calc(100dvh - 40px),1180px);max-height:none;border-radius:28px}
+.vt .vt-statusbar{display:none}}
+/* Contenido adaptable según el ancho del dispositivo */
+@container dev (min-width:600px){
+.vt .vt-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px!important;align-items:stretch}
+.vt .vt-stats{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.vt .phone-scroll>*{max-width:740px;margin-left:auto;margin-right:auto;width:100%}}
+@container dev (max-width:359px){
+.vt .vt-stats{grid-template-columns:1fr!important}}
 `;
 
 const stVars = (k: OrderStatus) => ({ bg: `var(--st-${k}-bg)`, fg: `var(--st-${k}-fg)`, bd: `var(--st-${k}-bd)` });
@@ -274,15 +297,17 @@ const MicIcon = ({ size = 26 }: { size?: number }) => (<svg {...svgProps} width=
 const QrIcon = () => (<svg {...svgProps} width={56} height={56} strokeWidth={1.5}><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /><rect x="5" y="5" width="3" height="3" fill="currentColor" /><rect x="16" y="5" width="3" height="3" fill="currentColor" /><rect x="5" y="16" width="3" height="3" fill="currentColor" /><line x1="14" y1="14" x2="14" y2="14" strokeLinecap="round" strokeWidth="3" /><line x1="17" y1="14" x2="17" y2="14" strokeLinecap="round" strokeWidth="3" /><line x1="20" y1="14" x2="20" y2="14" strokeLinecap="round" strokeWidth="3" /><line x1="14" y1="17" x2="14" y2="17" strokeLinecap="round" strokeWidth="3" /><line x1="17" y1="17" x2="17" y2="17" strokeLinecap="round" strokeWidth="3" /><line x1="20" y1="17" x2="20" y2="17" strokeLinecap="round" strokeWidth="3" /><line x1="14" y1="20" x2="14" y2="20" strokeLinecap="round" strokeWidth="3" /><line x1="20" y1="20" x2="20" y2="20" strokeLinecap="round" strokeWidth="3" /></svg>);
 
 function PhoneFrame({ children, scale }: { children: React.ReactNode; scale: number }) {
+  // Tamaño de la vista previa de escritorio (marco de teléfono). En celular y tablet reales
+  // el CSS responsive lo reemplaza por pantalla completa / panel de tablet.
   const width = scale === 1 ? 375 : scale === 1.25 ? 410 : 450;
   const height = scale === 1 ? 780 : scale === 1.25 ? 850 : 910;
   return (
-    <div className="min-h-screen flex items-center justify-center p-4" style={{ background: C.page }}>
-      <div style={{ width, height, maxHeight: "95vh", border: `2px solid ${C.ink}`, borderRadius: 40, overflow: "hidden", backgroundColor: C.bg, color: C.ink, position: "relative", boxShadow: "0 20px 60px rgba(0,0,0,0.25)", display: "flex", flexDirection: "column" }}>
-        <div aria-hidden="true" style={{ background: C.ink, color: C.onInk, padding: "8px 24px", display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 11, fontFamily: "JetBrains Mono, monospace", flexShrink: 0 }}>
+    <div className="vt-shell">
+      <div className="vt-device" style={{ "--dw": `${width}px`, "--dh": `${height}px` } as React.CSSProperties}>
+        <div aria-hidden="true" className="vt-statusbar">
           <span>9:41</span><div style={{ width: 80, height: 14, background: C.text2, borderRadius: 8 }} /><span>●●●</span>
         </div>
-        <main style={{ flex: 1, overflow: "hidden", display: "flex", flexDirection: "column", position: "relative" }}>{children}</main>
+        <main className="vt-main">{children}</main>
       </div>
     </div>
   );
@@ -613,9 +638,16 @@ function findVoiceResults(query: string, menus: MenusState): VoiceResult[] {
     .sort((a, b) => b.score - a.score);
 }
 
-function VoiceAssistant({ menus, onSelectDish }: {
+function VoiceAssistant({
+  menus,
+  onSelectDish,
+  openTrigger,
+  onStartListening,
+}: {
   menus: MenusState;
   onSelectDish: (cat: Category, dish: string, price: number) => void;
+  openTrigger: number;
+  onStartListening?: () => void;
 }) {
   const { s, t } = useA11y();
   const [open, setOpen] = useState(false);
@@ -658,6 +690,16 @@ function VoiceAssistant({ menus, onSelectDish }: {
       setResponse(t("Encontré varias opciones similares. Elige el plato que deseas ver.", "I found several similar options. Choose the dish you want to view."));
     }
   };
+
+  const lastTriggerRef = useRef(openTrigger);
+
+  useEffect(() => {
+    if (openTrigger > 0 && openTrigger !== lastTriggerRef.current) {
+      lastTriggerRef.current = openTrigger;
+      startListening();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openTrigger]);
 
   useEffect(() => {
     if (!supported) return;
@@ -813,10 +855,7 @@ const startListening = async () => {
 
   return (
     <>
-      <button data-no-read onClick={startListening} aria-label={t("Abrir asistente de voz", "Open voice assistant")}
-        style={{ position: "absolute", bottom: 84, right: 14, width: 60, height: 60, borderRadius: "50%", background: C.accent, color: C.accentFg, display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 6px 18px rgba(0,0,0,0.3)", zIndex: 70, border: `3px solid ${C.bg}`, cursor: "pointer" }}>
-        <MicIcon size={28} />
-      </button>
+      
 
       {open && (
         <div onClick={closeAssistant} style={{ position: "absolute", inset: 0, zIndex: 120, background: "rgba(15,23,42,0.72)", display: "flex", alignItems: "flex-end", padding: 12 }}>
@@ -894,12 +933,18 @@ const startListening = async () => {
   );
 }
 
-function UserHomeScreen({ menus, cartCount, userName, categoryOrder, searchHistory, pushNotif, onClearPushNotif, onGoToOrder, onCategory, onSelectDish, onNavigate, onAddSearch, onClearHistory }: {
-  menus: MenusState; cartCount: number; userName: string; categoryOrder: Category[]; searchHistory: string[];
+function UserHomeScreen({
+  menus, cartCount, userName, userEmail, adminOrders, categoryOrder, searchHistory, pushNotif,
+  onClearPushNotif, onGoToOrder, onCategory, onSelectDish, onNavigate, onAddSearch, onClearHistory,
+  showVoiceBtn, onOpenVoice,
+}: {
+  menus: MenusState; cartCount: number; userName: string; userEmail: string; adminOrders: AdminOrder[];
+  categoryOrder: Category[]; searchHistory: string[];
   pushNotif: { orderId: string; newStatus: AdminOrderStatus } | null;
   onClearPushNotif: () => void; onGoToOrder: (id: string) => void;
   onCategory: (cat: Category) => void; onSelectDish: (cat: Category, dish: string, price: number) => void;
   onNavigate: (s: Screen) => void; onAddSearch: (q: string) => void; onClearHistory: () => void;
+  showVoiceBtn: boolean; onOpenVoice: () => void;
 }) {
   const { s, t, say } = useA11y();
   const [q, setQ] = useState("");
@@ -907,7 +952,58 @@ function UserHomeScreen({ menus, cartCount, userName, categoryOrder, searchHisto
   const query = q.trim().toLowerCase();
   const results = query ? (Object.keys(menus) as Category[]).flatMap((cat) => menus[cat].filter((m) => !m.disabled && (m.dish.toLowerCase().includes(query) || dn(m.dish, s.lang).toLowerCase().includes(query))).map((m) => ({ cat, item: m }))) : [];
   const sortedCategories = useMemo(() => [...CATEGORIES].sort((a, b) => categoryOrder.indexOf(a.id) - categoryOrder.indexOf(b.id)), [categoryOrder]);
+  const [dismissedReco, setDismissedReco] = useState<string[]>([]);
+  const daySeed = Math.floor(new Date().setHours(0, 0, 0, 0) / 86400000);
+  const recoPool = useMemo(() => {
+    type Reco = { cat: Category; dish: string; price: number; kind: "history" | "budget"; recent?: boolean };
+    const email = userEmail.toLowerCase();
+    const findDish = (dish: string) => { for (const cat of Object.keys(menus) as Category[]) { const item = menus[cat].find((m) => m.dish === dish && !m.disabled); if (item) return { cat, item }; } return null; };
+    const dayKey = (d: string) => { const [dd, mm] = d.split("/").map(Number); return (mm || 0) * 100 + (dd || 0); };
+    const seen = new Set<string>();
+    const history: Reco[] = [];
+    const addHistory = (dish: string, recent: boolean) => {
+      if (seen.has(dish)) return; const f = findDish(dish); if (!f) return;
+      seen.add(dish); history.push({ cat: f.cat, dish, price: f.item.price, kind: "history", recent });
+    };
+    adminOrders.filter((o) => o.email.toLowerCase() === email).forEach((o) => o.items.forEach((i) => addHistory(i.dish, true)));
+    PAST_ORDERS.filter((p) => p.email.toLowerCase() === email).sort((a, b) => dayKey(b.date) - dayKey(a.date)).forEach((p) => addHistory(p.item.dish, false));
+    const budget: Reco[] = [];
+    (Object.keys(menus) as Category[]).forEach((cat) => menus[cat].forEach((m) => {
+      if (m.disabled || m.price > RECO_BUDGET || seen.has(m.dish)) return;
+      seen.add(m.dish); budget.push({ cat, dish: m.dish, price: m.price, kind: "budget" });
+    }));
+    const rotate = (arr: Reco[]) => arr.length ? [...arr.slice(daySeed % arr.length), ...arr.slice(0, daySeed % arr.length)] : arr;
+    const h = rotate(history); const b = rotate(budget);
+    const mixed: Reco[] = []; const max = Math.max(h.length, b.length);
+    for (let i = 0; i < max; i++) { if (h[i]) mixed.push(h[i]); if (b[i]) mixed.push(b[i]); }
+    return mixed;
+  }, [menus, adminOrders, userEmail, daySeed]);
+  const recos = recoPool.filter((r) => !dismissedReco.includes(r.dish));
+  const carouselRef = useRef<HTMLDivElement | null>(null);
+  const [recoIdx, setRecoIdx] = useState(0);
+
+  useEffect(() => {
+    if (recos.length === 0) {
+      setRecoIdx(0);
+    } else if (recoIdx >= recos.length) {
+      setRecoIdx(0);
+      carouselRef.current?.scrollTo({ left: 0, behavior: "smooth" });
+    }
+  }, [recos.length, recoIdx]);
+
+  const scrollCarousel = (dir: -1 | 1) => {
+    const el = carouselRef.current;
+    if (!el || recos.length <= 1) return;
+
+    const nextIdx = (recoIdx + dir + recos.length) % recos.length;
+    setRecoIdx(nextIdx);
+
+    const cardW = Math.max(240, el.clientWidth * 0.84) + 14;
+    el.scrollTo({ left: nextIdx * cardW, behavior: "smooth" });
+  };
+
   const handleSelectResult = (cat: Category, dish: string, price: number) => { if (q.trim()) onAddSearch(q.trim()); onSelectDish(cat, dish, price); };
+
   return (
     <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
       {pushNotif && (
@@ -915,44 +1011,76 @@ function UserHomeScreen({ menus, cartCount, userName, categoryOrder, searchHisto
           style={{ background: C.info, color: "#ffffff", padding: "14px 16px", display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", borderBottom: `2px solid ${C.info}` }}>
           <span aria-hidden="true" style={{ fontSize: fs(22) }}>🔔</span>
           <div style={{ flex: "1 1 180px", minWidth: 0 }}>
-            <p style={{ fontSize: fs(15), fontWeight: 800, lineHeight: 1.3 }}>{t("Tu pedido cambió de estado", "Your order changed status")}</p>
-            <p style={{ fontSize: fs(14), opacity: 0.9, lineHeight: 1.3 }}>{t(`Pedido ${pushNotif.orderId} ahora está ${pushNotif.newStatus}`, `Order ${pushNotif.orderId} is now ${pushNotif.newStatus}`)}</p>
+            <p style={{ fontSize: fs(16), fontWeight: 800, lineHeight: 1.3 }}>{t("Tu pedido cambió de estado", "Your order changed status")}</p>
+            <p style={{ fontSize: fs(15), opacity: 0.9, lineHeight: 1.3 }}>{t(`Pedido ${pushNotif.orderId} ahora está ${pushNotif.newStatus}`, `Order ${pushNotif.orderId} is now ${pushNotif.newStatus}`)}</p>
           </div>
           <button onClick={() => onGoToOrder(pushNotif.orderId)} aria-label={t("Ver pedido", "View order")}
-            style={{ minHeight: 44, padding: "0 14px", background: "#ffffff", color: C.info, border: "none", borderRadius: 10, fontSize: fs(14), fontWeight: 800, cursor: "pointer", flexShrink: 0 }}>{t("Ver", "View")}</button>
+            style={{ minHeight: 44, padding: "0 14px", background: "#ffffff", color: C.info, border: "none", borderRadius: 10, fontSize: fs(15), fontWeight: 800, cursor: "pointer", flexShrink: 0 }}>{t("Ver", "View")}</button>
           <button onClick={onClearPushNotif} aria-label={t("Cerrar aviso", "Dismiss")}
             style={{ minWidth: 44, minHeight: 44, background: "transparent", color: "#ffffff", border: "2px solid rgba(255,255,255,0.5)", borderRadius: 10, fontSize: fs(18), fontWeight: 800, cursor: "pointer", flexShrink: 0 }}>✕</button>
         </div>
       )}
-      <div style={{ flex: 1, overflow: "auto" }} className="phone-scroll">
-        <div style={{ padding: "16px 16px 12px", borderBottom: `1.5px solid ${C.line}` }}>
+
+      <div style={{ flex: 1, overflow: "auto", paddingBottom: 96 }} className="phone-scroll">
+        <div style={{ padding: "16px 16px 14px", borderBottom: `1.5px solid ${C.line}` }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
             <div style={{ minWidth: 0 }}>
               <p style={{ fontSize: fs(15), color: C.muted }}>{t("Bienvenido/a,", "Welcome,")}</p>
-              <h1 style={{ fontSize: fs(20), fontWeight: 800, color: C.ink, letterSpacing: -0.3, margin: 0 }}>{userName} <span aria-hidden="true">👋</span></h1>
+              <h1 style={{ fontSize: fs(22), fontWeight: 800, color: C.ink, letterSpacing: -0.3, margin: 0 }}>{userName} <span aria-hidden="true">👋</span></h1>
             </div>
             <div style={{ display: "flex", gap: 10 }}>
               {s.readAloud && (<button onClick={() => { const main = document.querySelector(".vt main") as HTMLElement | null; const text = cleanForSpeech(main); if (text) say(text); }} aria-label={t("Leer pantalla", "Read screen")} style={{ ...iconBtn, fontSize: fs(20) }}>🔊</button>)}
               <button onClick={() => onNavigate("user-cart")} aria-label={t(`Carrito, ${cartCount} platos`, `Cart, ${cartCount} items`)}
-                style={{ ...iconBtn, width: "auto", minWidth: TAP, padding: "0 12px", gap: 6, fontWeight: 800, fontSize: fs(15) }}>
+                style={{ ...iconBtn, width: "auto", minWidth: TAP, padding: "0 12px", gap: 6, fontWeight: 800, fontSize: fs(16) }}>
                 <CartIcon />{cartCount > 0 && <span>{cartCount}</span>}
               </button>
             </div>
           </div>
+
           <div style={{ marginTop: 16, display: "flex", flexDirection: "column", gap: 8 }}>
-            <label htmlFor={searchId} style={{ fontSize: fs(15), fontWeight: 700, color: C.text2 }}>{t("Buscar platos", "Search dishes")}</label>
-            <input id={searchId} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Buscar platos…", "Search dishes…")}
-              style={{ minHeight: 52, padding: "12px 14px", border: `2px solid ${C.line2}`, borderRadius: 12, fontSize: fs(16), background: C.bg3 }} />
-            {!query && searchHistory.length > 0 && (
+            <label htmlFor={searchId} style={{ fontSize: fs(16), fontWeight: 700, color: C.text2 }}>{t("Buscar platos", "Search dishes")}</label>
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+  <input
+    id={searchId}
+    type="search"
+    value={q}
+    onChange={(e) => setQ(e.target.value)}
+    placeholder={t("Buscar platos…", "Search dishes…")}
+    style={{ flex: 1, minWidth: 0, minHeight: 52, padding: "12px 14px", border: `2px solid ${C.line2}`, borderRadius: 12, fontSize: fs(16), background: C.bg3 }}
+  />
+  {showVoiceBtn && (
+    <button
+      type="button"
+      onClick={onOpenVoice}
+      aria-label={t("Abrir asistente de voz", "Open voice assistant")}
+      style={{
+        width: 52,
+        height: 52,
+        flexShrink: 0,
+        borderRadius: 12,
+        background: C.accent,
+        color: C.accentFg,
+        border: `2px solid ${C.accent}`,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        cursor: "pointer",
+      }}
+    >
+      <MicIcon size={24} />
+    </button>
+  )}
+</div>
+      {!query && searchHistory.length > 0 && (
               <div style={{ marginTop: 6 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                  <p style={{ fontSize: fs(14), fontWeight: 700, color: C.muted }}>{t("Búsquedas recientes", "Recent searches")}</p>
-                  <button onClick={onClearHistory} style={{ minHeight: 36, padding: "0 10px", fontSize: fs(14), fontWeight: 700, color: C.accent, background: "none", border: "none", cursor: "pointer", textDecoration: "underline" }}>{t("Borrar", "Clear")}</button>
+                  <p style={{ fontSize: fs(15), fontWeight: 700, color: C.muted }}>{t("Búsquedas recientes", "Recent searches")}</p>
+                  <button onClick={onClearHistory} style={{ minHeight: 36, padding: "0 10px", fontSize: fs(15), fontWeight: 700, color: C.accent, background: "none", border: "none", cursor: "pointer", textDecoration: "underline" }}>{t("Borrar", "Clear")}</button>
                 </div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                   {searchHistory.map((h) => (
                     <button key={h} onClick={() => setQ(h)} aria-label={t(`Buscar: ${h}`, `Search: ${h}`)}
-                      style={{ minHeight: 40, padding: "6px 12px", border: `1.5px solid ${C.line2}`, borderRadius: 999, background: C.bg, color: C.text2, fontSize: fs(14), fontWeight: 700, cursor: "pointer" }}>
+                      style={{ minHeight: 40, padding: "6px 12px", border: `1.5px solid ${C.line2}`, borderRadius: 999, background: C.bg, color: C.text2, fontSize: fs(15), fontWeight: 700, cursor: "pointer" }}>
                       🔍 {h}
                     </button>
                   ))}
@@ -961,58 +1089,208 @@ function UserHomeScreen({ menus, cartCount, userName, categoryOrder, searchHisto
             )}
           </div>
         </div>
+
         {query ? (
           <div style={{ padding: 16 }} aria-live="polite">
-            <p style={{ fontSize: fs(15), fontWeight: 700, color: C.text2, marginBottom: 12 }}>
+            <p style={{ fontSize: fs(16), fontWeight: 700, color: C.text2, marginBottom: 12 }}>
               {results.length > 0 ? t(`${results.length} resultados`, `${results.length} results`) : t("No encontramos platos con ese nombre.", "We found no dishes.")}
             </p>
-            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <div className="vt-grid" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               {results.map(({ cat, item }, i) => (
                 <button key={i} onClick={() => handleSelectResult(cat, item.dish, item.price)}
-                  style={{ display: "flex", alignItems: "center", gap: 14, minHeight: 84, padding: "14px 16px", background: C.bg, border: `2px solid ${C.line2}`, borderRadius: 12, cursor: "pointer", textAlign: "left", width: "100%", flexWrap: "wrap" }}>
-                  <DishPhoto dish={item.dish} size={56} decorative />
+                  style={{ display: "flex", alignItems: "center", gap: 14, minHeight: 88, padding: "14px 16px", background: C.bg, border: `2px solid ${C.line2}`, borderRadius: 12, cursor: "pointer", textAlign: "left", width: "100%", flexWrap: "wrap" }}>
+                  <DishPhoto dish={item.dish} size={60} decorative />
                   <div style={{ flex: "1 1 140px", minWidth: 0 }}>
-                    <p style={{ fontSize: fs(16), fontWeight: 800, color: C.ink, lineHeight: 1.3 }}>{dn(item.dish, s.lang)}</p>
+                    <p style={{ fontSize: fs(17), fontWeight: 800, color: C.ink, lineHeight: 1.3 }}>{dn(item.dish, s.lang)}</p>
                     <p style={{ fontSize: fs(15), color: C.muted }}>{catName(cat, s.lang)}</p>
                   </div>
-                  <span style={{ fontFamily: "JetBrains Mono", fontSize: fs(15), fontWeight: 700, color: C.text2, flexShrink: 0 }}>S/ {item.price.toFixed(2)}</span>
+                  <span style={{ fontFamily: "JetBrains Mono", fontSize: fs(16), fontWeight: 700, color: C.text2, flexShrink: 0 }}>S/ {item.price.toFixed(2)}</span>
                 </button>
               ))}
             </div>
           </div>
         ) : (
           <>
-            <div style={{ padding: "16px 16px 0" }}>
+            <div style={{ padding: "18px 16px 0" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, flexWrap: "wrap", gap: 8 }}>
-                <h2 style={{ fontSize: fs(17), fontWeight: 800, color: C.ink, margin: 0 }}>{t("Menú del día", "Today's menu")}</h2>
+                <h2 style={{ fontSize: fs(19), fontWeight: 800, color: C.ink, margin: 0 }}>{t("Menú del día", "Today's menu")}</h2>
                 <Badge color="accent">{todayShort(s.lang)}</Badge>
               </div>
               <button onClick={() => { onAddSearch("Lomo saltado"); onSelectDish("universitario", "Lomo saltado", 9); }} aria-label={t("Ver Lomo saltado, 9 soles", "View Lomo saltado, 9 soles")}
-                style={{ width: "100%", background: "var(--brand-grad)", borderRadius: 12, padding: "16px", color: "#ffffff", marginBottom: 16, display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap", border: "none", cursor: "pointer", textAlign: "left", boxShadow: "0 4px 14px rgba(0,0,0,0.15)" }}>
-                <DishPhoto dish="Lomo saltado" size={60} decorative />
+                style={{ width: "100%", background: "var(--brand-grad)", borderRadius: 14, padding: "18px", color: "#ffffff", marginBottom: 18, display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap", border: "none", cursor: "pointer", textAlign: "left", boxShadow: "0 4px 14px rgba(0,0,0,0.15)" }}>
+                <DishPhoto dish="Lomo saltado" size={68} decorative />
                 <div style={{ flex: "1 1 160px", minWidth: 0 }}>
-                  <p style={{ fontSize: fs(15), color: "#ffffff", opacity: 0.9, marginBottom: 2 }}>{t("Destacado hoy", "Featured today")}</p>
-                  <p style={{ fontSize: fs(16), fontWeight: 800, lineHeight: 1.3 }}>{t("Lomo saltado + Sopa del día", "Lomo saltado + Soup of the day")}</p>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8, flexWrap: "wrap", gap: 6 }}>
+                  <p style={{ fontSize: fs(15), color: "#ffffff", opacity: 0.92, marginBottom: 2 }}>{t("Destacado hoy", "Featured today")}</p>
+                  <p style={{ fontSize: fs(18), fontWeight: 800, lineHeight: 1.3 }}>{t("Lomo saltado + Sopa del día", "Lomo saltado + Soup of the day")}</p>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 10, flexWrap: "wrap", gap: 8 }}>
                     <Badge color="light">{catName("universitario", s.lang)}</Badge>
-                    <span style={{ fontFamily: "JetBrains Mono", fontSize: fs(15), fontWeight: 700 }}>S/ 9.00</span>
+                    <span style={{ fontFamily: "JetBrains Mono", fontSize: fs(17), fontWeight: 800 }}>S/ 9.00</span>
                   </div>
-                  <p style={{ fontSize: fs(13), color: "#ffffff", marginTop: 8, fontWeight: 700 }}>{t("Toca para pedir →", "Tap to order →")}</p>
+                  <p style={{ fontSize: fs(15), color: "#ffffff", marginTop: 10, fontWeight: 700 }}>{t("Toca para pedir →", "Tap to order →")}</p>
                 </div>
               </button>
             </div>
-            <div style={{ padding: "0 16px 16px" }}>
-              <h2 style={{ fontSize: fs(17), fontWeight: 800, color: C.ink, margin: "0 0 12px" }}>{t("Categorías", "Categories")}</h2>
-              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+
+          <div style={{ padding: "0 16px 18px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, gap: 8 }}>
+                <h2 style={{ fontSize: fs(19), fontWeight: 800, color: C.ink, margin: 0, whiteSpace: "nowrap" }}>
+                  <span aria-hidden="true">✨ </span>{t("Recomendado para ti", "Recommended for you")}
+                </h2>
+              </div>
+
+              {recos.length > 0 && (
+                <div aria-live="polite">
+                  <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+                    {recos.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => scrollCarousel(-1)}
+                        aria-label={t("Anterior recomendación", "Previous recommendation")}
+                        style={{
+                          position: "absolute", left: -6, zIndex: 10,
+                          width: 42, height: 42, borderRadius: "50%",
+                          background: C.bg, color: C.ink, border: `2px solid ${C.line2}`,
+                          boxShadow: "0 4px 12px rgba(0,0,0,0.18)",
+                          cursor: "pointer",
+                          fontSize: fs(22), fontWeight: 800,
+                          display: "flex", alignItems: "center", justifyContent: "center"
+                        }}
+                      >
+                        ‹
+                      </button>
+                    )}
+
+                    <div
+                      ref={carouselRef}
+                      className="vt-no-scrollbar"
+                      onScroll={(e) => {
+                        const el = e.currentTarget;
+                        const cardW = Math.max(240, el.clientWidth * 0.84) + 14;
+                        const idx = Math.round(el.scrollLeft / cardW);
+                        if (idx !== recoIdx && idx >= 0 && idx < recos.length) setRecoIdx(idx);
+                      }}
+                      style={{
+                        display: "flex",
+                        flexDirection: "row",
+                        gap: 14,
+                        overflowX: "auto",
+                        scrollSnapType: "x mandatory",
+                        padding: "4px 26px 8px",
+                        width: "100%",
+                        scrollbarWidth: "none"
+                      }}
+                    >
+                      {recos.map((r) => {
+                        const reason = r.kind === "budget"
+                          ? t(`Presupuesto S/ ${RECO_BUDGET}`, `S/ ${RECO_BUDGET} budget`)
+                          : r.recent ? t("Pedido hace poco", "Ordered recently") : t("Pedido antes", "Ordered before");
+                        return (
+                          <div
+                            key={r.dish}
+                            style={{
+                              flex: "0 0 min(88%, 350px)",
+                              scrollSnapAlign: "start",
+                              display: "flex",
+                              flexDirection: "column",
+                              justifyContent: "space-between",
+                              gap: 14,
+                              padding: "16px",
+                              background: C.bg,
+                              border: `2px solid ${C.line2}`,
+                              borderRadius: 16,
+                              boxShadow: "0 4px 12px rgba(0,0,0,0.06)"
+                            }}
+                          >
+                            <button
+                              onClick={() => onSelectDish(r.cat, r.dish, r.price)}
+                              aria-label={t(`Ver ${r.dish}, ${r.price} soles. ${reason}`, `View ${dn(r.dish, s.lang)}, ${r.price} soles. ${reason}`)}
+                              style={{ display: "flex", alignItems: "center", gap: 14, padding: 0, background: "none", border: "none", cursor: "pointer", textAlign: "left", width: "100%" }}
+                            >
+                              <DishPhoto dish={r.dish} size={66} decorative />
+                              <div style={{ flex: 1, minWidth: 0 }}>
+                                <p style={{ fontSize: fs(17), fontWeight: 800, color: C.ink, lineHeight: 1.25 }}>{dn(r.dish, s.lang)}</p>
+                                <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
+                                  <Badge color="accent">{catName(r.cat, s.lang)}</Badge>
+                                  <span style={{ fontFamily: "JetBrains Mono", fontSize: fs(16), fontWeight: 800, color: C.ink }}>S/ {r.price.toFixed(2)}</span>
+                                </div>
+                              </div>
+                              <span aria-hidden="true" style={{ color: C.accent, fontSize: fs(24), flexShrink: 0, fontWeight: 800 }}>›</span>
+                            </button>
+
+                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, paddingTop: 10, borderTop: `1px solid ${C.line}` }}>
+                              <span style={{
+                                display: "inline-flex", alignItems: "center", gap: 6,
+                                padding: "6px 10px",
+                                background: r.kind === "budget" ? C.successSoft : C.infoSoft,
+                                color: r.kind === "budget" ? C.successSoftFg : C.infoSoftFg,
+                                border: `1px solid ${r.kind === "budget" ? C.success : C.info}`,
+                                borderRadius: 10, fontSize: fs(13), fontWeight: 700, lineHeight: 1.2
+                              }}>
+                                <span aria-hidden="true">{r.kind === "budget" ? "💰" : "🔁"}</span>
+                                <span>{reason}</span>
+                              </span>
+
+                              <button
+                                type="button"
+                                onClick={() => setDismissedReco((d) => [...d, r.dish])}
+                                aria-label={t(`No me interesa ${r.dish}`, `Not interested in ${dn(r.dish, s.lang)}`)}
+                                style={{
+                                  minHeight: 38, padding: "0 12px",
+                                  background: C.bg2, color: C.ink,
+                                  border: `1.5px solid ${C.line2}`, borderRadius: 10,
+                                  fontSize: fs(13), fontWeight: 800, cursor: "pointer",
+                                  flexShrink: 0, whiteSpace: "nowrap"
+                                }}
+                              >
+                                {t("No me interesa", "Not interested")}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {recos.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => scrollCarousel(1)}
+                        aria-label={t("Siguiente recomendación", "Next recommendation")}
+                        style={{
+                          position: "absolute", right: -6, zIndex: 10,
+                          width: 42, height: 42, borderRadius: "50%",
+                          background: C.bg, color: C.ink, border: `2px solid ${C.line2}`,
+                          boxShadow: "0 4px 12px rgba(0,0,0,0.18)",
+                          cursor: "pointer",
+                          fontSize: fs(22), fontWeight: 800,
+                          display: "flex", alignItems: "center", justifyContent: "center"
+                        }}
+                      >
+                        ›
+                      </button>
+                    )}
+                  </div>
+
+                  {recos.length > 1 && (
+                    <p style={{ margin: "8px 0 0", textAlign: "center", fontSize: fs(13), fontWeight: 700, color: C.muted, whiteSpace: "nowrap" }}>
+                      {recoIdx + 1} / {recos.length}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div style={{ padding: "0 16px 18px" }}>
+              <h2 style={{ fontSize: fs(19), fontWeight: 800, color: C.ink, margin: "0 0 12px" }}>{t("Categorías", "Categories")}</h2>
+              <div className="vt-grid" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                 {sortedCategories.map((cat) => (
                   <button key={cat.id} onClick={() => onCategory(cat.id)} aria-label={`${catName(cat.id, s.lang)}. ${cat.hasEntrada ? t("Con entrada opcional", "Optional starter") : t("Sin entrada", "No starter")}`}
-                    style={{ display: "flex", alignItems: "center", gap: 14, minHeight: 80, padding: "14px 18px", background: C.bg, border: `2px solid ${C.line2}`, borderRadius: 12, cursor: "pointer", textAlign: "left", width: "100%", flexWrap: "wrap" }}>
-                    <span aria-hidden="true" style={{ fontSize: fs(26), flexShrink: 0 }}>{cat.icon}</span>
+                    style={{ display: "flex", alignItems: "center", gap: 14, minHeight: 82, padding: "14px 18px", background: C.bg, border: `2px solid ${C.line2}`, borderRadius: 12, cursor: "pointer", textAlign: "left", width: "100%", flexWrap: "wrap" }}>
+                    <span aria-hidden="true" style={{ fontSize: fs(28), flexShrink: 0 }}>{cat.icon}</span>
                     <div style={{ flex: "1 1 140px", minWidth: 0 }}>
-                      <p style={{ fontSize: fs(16), fontWeight: 800, color: C.ink, lineHeight: 1.3 }}>{catName(cat.id, s.lang)}</p>
+                      <p style={{ fontSize: fs(17), fontWeight: 800, color: C.ink, lineHeight: 1.3 }}>{catName(cat.id, s.lang)}</p>
                       <p style={{ fontSize: fs(15), color: C.muted }}>{cat.hasEntrada ? t("Con entrada opcional", "Optional starter") : t("Sin entrada", "No starter")}</p>
                     </div>
-                    <span aria-hidden="true" style={{ color: C.accent, fontSize: fs(22), flexShrink: 0, fontWeight: 800 }}>›</span>
+                    <span aria-hidden="true" style={{ color: C.accent, fontSize: fs(24), flexShrink: 0, fontWeight: 800 }}>›</span>
                   </button>
                 ))}
               </div>
@@ -1020,35 +1298,98 @@ function UserHomeScreen({ menus, cartCount, userName, categoryOrder, searchHisto
           </>
         )}
       </div>
+
       <BottomNav active="home" onNavigate={onNavigate} />
     </div>
   );
 }
 
-function CategoryScreen({ category, menus, onBack, onSelectDish }: { category: Category; menus: MenusState; onBack: () => void; onSelectDish: (dish: string, price: number) => void; }) {
+function CategoryScreen({
+  category,
+  menus,
+  onBack,
+  onSelectDish,
+}: {
+  category: Category;
+  menus: MenusState;
+  onBack: () => void;
+  onSelectDish: (dish: string, price: number) => void;
+}) {
   const { s, t } = useA11y();
-  const cat = CATEGORIES.find((c) => c.id === category)!;
-  const items = menus[category].filter((m) => !m.disabled);
-  const intro = cat.hasEntrada ? t("Incluye plato principal. La entrada es opcional.", "Includes a main dish. The starter is optional.") : t("Selecciona un plato para continuar.", "Choose a dish to continue.");
+  const cat = CATEGORIES.find((c) => c.id === category);
+  const items = menus[category] ?? [];
+  const title = catName(category, s.lang);
+
   return (
     <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-      <TopBar title={catName(category, s.lang)} onBack={onBack} speakText={intro} />
+      <TopBar title={title} onBack={onBack} speakText={title} />
       <div style={{ flex: 1, overflow: "auto", padding: 16 }} className="phone-scroll">
-        <p style={{ fontSize: fs(15), color: C.muted, marginBottom: 16 }}>{intro}</p>
-        {items.length === 0 && <p style={{ fontSize: fs(15), color: C.muted, textAlign: "center", padding: "32px 0" }}>{t("No hay platos disponibles.", "No dishes available.")}</p>}
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          {items.map((item, i) => (
-            <button key={i} onClick={() => onSelectDish(item.dish, item.price)}
-              style={{ display: "flex", alignItems: "center", gap: 14, minHeight: 96, padding: "14px 16px", background: C.bg, border: `2px solid ${C.line2}`, borderRadius: 12, cursor: "pointer", textAlign: "left", width: "100%", flexWrap: "wrap" }}>
-              <DishPhoto dish={item.dish} size={68} decorative />
-              <div style={{ flex: "1 1 140px", minWidth: 0 }}>
-                <p style={{ fontSize: fs(16), fontWeight: 800, color: C.ink, lineHeight: 1.3 }}>{dn(item.dish, s.lang)}</p>
-                {item.variants && (<p style={{ fontSize: fs(15), color: C.accentSoftFg, marginTop: 4, fontWeight: 700, background: C.accentSoft, padding: "3px 8px", borderRadius: 4, display: "inline-block" }}>{t("Debes elegir: ", "Choose: ")}{item.variants.map((v) => dn(v, s.lang)).join(" / ")}</p>)}
-              </div>
-              <span style={{ fontFamily: "JetBrains Mono", fontSize: fs(15), fontWeight: 700, color: C.text2, flexShrink: 0 }}>S/ {item.price.toFixed(2)}</span>
-            </button>
-          ))}
-        </div>
+        {cat && (
+          <p style={{ fontSize: fs(15), color: C.muted, margin: "0 0 14px" }}>
+            {cat.hasEntrada
+              ? t("Incluye opción de entrada en el detalle.", "Includes starter option in details.")
+              : t("Sin entrada.", "No starter.")}
+          </p>
+        )}
+
+        {items.length === 0 ? (
+          <p style={{ fontSize: fs(16), color: C.muted, textAlign: "center", padding: "32px 12px" }}>
+            {t("No hay platos registrados en esta categoría.", "No dishes in this category.")}
+          </p>
+        ) : (
+          <div className="vt-grid" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {items.map((item, i) => {
+              const disabled = !!item.disabled;
+              return (
+                <button
+                  key={`${item.dish}-${i}`}
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => !disabled && onSelectDish(item.dish, item.price)}
+                  aria-disabled={disabled || undefined}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 14,
+                    minHeight: 88,
+                    padding: "14px 16px",
+                    background: disabled ? C.disBg : C.bg,
+                    border: `2px ${disabled ? "dashed" : "solid"} ${disabled ? C.line2 : C.line2}`,
+                    borderRadius: 12,
+                    cursor: disabled ? "not-allowed" : "pointer",
+                    textAlign: "left",
+                    width: "100%",
+                    opacity: disabled ? 0.75 : 1,
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <DishPhoto dish={item.dish} size={60} decorative />
+                  <div style={{ flex: "1 1 140px", minWidth: 0 }}>
+                    <p style={{ fontSize: fs(17), fontWeight: 800, color: disabled ? C.disFg : C.ink, lineHeight: 1.3 }}>
+                      {dn(item.dish, s.lang)}
+                    </p>
+                    {disabled && (
+                      <div style={{ marginTop: 6 }}>
+                        <Badge color="danger">{t("No disponible", "Unavailable")}</Badge>
+                      </div>
+                    )}
+                  </div>
+                  <span
+                    style={{
+                      fontFamily: "JetBrains Mono",
+                      fontSize: fs(16),
+                      fontWeight: 800,
+                      color: disabled ? C.disFg : C.ink,
+                      flexShrink: 0,
+                    }}
+                  >
+                    S/ {item.price.toFixed(2)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -1142,7 +1483,7 @@ function CartScreen({ cart, onBack, onContinue, onRemove, onRestore, onUpdateQty
           </div>
         ) : (
           <>
-            <div style={{ display: "flex", flexDirection: "column", gap: 14, marginBottom: 18 }}>
+            <div className="vt-grid" style={{ display: "flex", flexDirection: "column", gap: 14, marginBottom: 18 }}>
               {cart.map((item, i) => (
                 <div key={i} style={{ border: `2px solid ${C.line}`, borderRadius: 12, padding: 14, background: C.bg }}>
                   <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
@@ -1616,6 +1957,7 @@ function SettingsSection({ onViewTerms }: { onViewTerms: () => void }) {
             <Segmented<number> label={t("Velocidad de voz", "Voice speed")} value={s.speechRate} options={[{ value: 0.75, label: "0.75×" }, { value: 1, label: "1×" }, { value: 1.25, label: "1.25×" }, { value: 1.5, label: "1.5×" }]} onChange={(v) => update({ speechRate: v })} />
           </div>
           <Toggle label={t("Leer en voz alta", "Read aloud")} desc={t("Toca cualquier texto para escucharlo.", "Tap any text to hear it.")} checked={s.readAloud} onChange={(v) => update({ readAloud: v })} />
+          <Toggle label={t("Asistente de voz", "Voice assistant")}  desc={t("Muestra el botón de voz junto al buscador.", "Shows the voice button next to search.")}  checked={s.voiceAssistant}  onChange={(v) => update({ voiceAssistant: v })} />
         </div>
       </section>
       <section>
@@ -1718,7 +2060,7 @@ function AdminDashboard({ adminOrders, onNavigate }: { adminOrders: AdminOrder[]
       </div>
       <div style={{ flex: 1, overflow: "auto", padding: 16 }} className="phone-scroll">
         <p style={{ fontSize: fs(15), fontWeight: 700, color: C.text2, marginBottom: 12 }}>{t("Pedidos del día", "Today's orders")}</p>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 22 }}>
+        <div className="vt-stats" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 22 }}>
           {stats.map((st) => { const meta = STATUS[st.status]; return (
             <div key={st.label} style={{ border: `2px solid ${meta.bd}`, borderRadius: 12, padding: "16px 16px", background: meta.bg }}>
               <p style={{ fontSize: fs(30), fontWeight: 800, fontFamily: "JetBrains Mono", color: meta.fg, lineHeight: 1 }}>{st.value}</p>
@@ -2052,7 +2394,7 @@ function RoleSelector({ onSelect }: { onSelect: (role: "user" | "admin") => void
           <h1 style={{ fontSize: fs(30), fontWeight: 800, color: C.ink, letterSpacing: -0.5 }}>Vitute</h1>
         </div>
         <p style={{ fontSize: fs(16), color: C.text2, marginBottom: 22, fontWeight: 600 }}>{t("Selecciona un flujo:", "Select a flow:")}</p>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 16 }}>
           <button onClick={() => onSelect("user")} style={{ padding: "32px 16px", border: `2px solid ${C.accent}`, borderRadius: 16, background: C.accentSoft, cursor: "pointer", textAlign: "center" }}>
             <div style={{ fontSize: fs(42), marginBottom: 12 }}>👤</div>
             <p style={{ fontSize: fs(17), fontWeight: 800, color: C.accentSoftFg }}>{t("Usuario", "User")}</p>
@@ -2087,6 +2429,7 @@ export default function App() {
   const [pushNotif, setPushNotif] = useState<{ orderId: string; newStatus: AdminOrderStatus } | null>(null);
   const [searchHistoryByUser, setSearchHistoryByUser] = useState<Record<string, string[]>>({});
   const orderCounterRef = useRef(12350);
+  const [voiceTrigger, setVoiceTrigger] = useState(0);
 
   const prevStatusesRef = useRef<Record<string, AdminOrderStatus>>({});
   const pendingNotifsRef = useRef<Record<string, { orderId: string; newStatus: AdminOrderStatus }[]>>({});
@@ -2230,13 +2573,25 @@ export default function App() {
     switch (screen) {
       case "user-login": return <UserLoginScreen onLogin={handleLogin} onAdminSwitch={() => nav("admin-login")} />;
       case "user-home":
-        return (<UserHomeScreen menus={menus} cartCount={cartItemCount} userName={currentUser?.name || "Usuario"}
-          categoryOrder={categoryOrder} searchHistory={userSearchHistory} pushNotif={pushNotif}
-          onClearPushNotif={() => setPushNotif(null)}
-          onGoToOrder={(id) => { setSelectedOrderId(id); setPushNotif(null); nav("user-order-detail"); }}
-          onCategory={(cat) => { setOrder((o) => ({ ...o, category: cat })); nav("user-category"); }}
-          onSelectDish={selectDish}
-          onNavigate={nav} onAddSearch={addSearch} onClearHistory={clearSearchHistory} />);
+        return (<UserHomeScreen
+  menus={menus}
+  cartCount={cartItemCount}
+  userName={currentUser?.name || "Usuario"}
+  userEmail={currentUser?.email || ""}
+  adminOrders={adminOrders}
+  categoryOrder={categoryOrder}
+  searchHistory={userSearchHistory}
+  pushNotif={pushNotif}
+  onClearPushNotif={() => setPushNotif(null)}
+  onGoToOrder={(id) => { setSelectedOrderId(id); setPushNotif(null); nav("user-order-detail"); }}
+  onCategory={(cat) => { setOrder((o) => ({ ...o, category: cat })); nav("user-category"); }}
+  onSelectDish={selectDish}
+  onNavigate={nav}
+  onAddSearch={addSearch}
+  onClearHistory={clearSearchHistory}
+  showVoiceBtn={settings.voiceAssistant}
+  onOpenVoice={() => setVoiceTrigger((n) => n + 1)}
+/>);
       case "user-category": return <CategoryScreen category={order.category!} menus={menus} onBack={() => nav("user-home")} onSelectDish={(dish, price) => { setOrder((o) => ({ ...o, dish, price })); nav("user-dish-detail"); }} />;
       case "user-dish-detail": return (<DishDetailScreen category={order.category!} dish={order.dish} price={order.price} menus={menus} entradas={entradas}
         onBack={() => nav("user-category")}
@@ -2279,7 +2634,7 @@ export default function App() {
           <PhoneFrame scale={settings.textScale}>
             {renderScreen()}
             {currentUser && typeof screen === "string" && screen.startsWith("user-") && screen !== "user-login" && (
-              <VoiceAssistant menus={menus} onSelectDish={selectDish} />
+              <VoiceAssistant menus={menus} onSelectDish={selectDish} openTrigger={voiceTrigger} />
             )}
             {settings.readAloud && <TtsBar />}
             {showTermsAcceptModal && <TermsAcceptModal onAccept={handleAcceptTerms} onClose={() => setShowTermsAcceptModal(false)} />}
@@ -2297,3 +2652,4 @@ export default function App() {
     </A11yContext.Provider>
   );
 }
+

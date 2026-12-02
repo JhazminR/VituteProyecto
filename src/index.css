@@ -39,3 +39,7 @@ body,
 .phone-scroll::-webkit-scrollbar {
   display: none;
 }
+
+.vt .vt-no-scrollbar::-webkit-scrollbar {
+  display: none
+}
